@@ -1,6 +1,9 @@
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Pista
@@ -17,12 +20,15 @@ public class Pista {
 
     private int secuencia;
 
+    private final HashSet<HiloCorredor> procesos;
+
 
 
     
     public Pista(int meta) {
         this.meta = meta;
         corredores = new ArrayList<>();
+        procesos = new HashSet<>();
     }
     public int meta(){
         return meta;
@@ -43,7 +49,9 @@ public class Pista {
         }
         iniciada = true;
         for (Corredor corredor : corredores) {
-            new HiloCorredor(this, corredor).start();;
+            HiloCorredor hilo = new HiloCorredor(this, corredor);
+            hilo.start();
+            procesos.add(hilo);
         }
 
 
@@ -55,8 +63,7 @@ public class Pista {
         //lado = ancho del cuadrado
                                     //x    y(numero aletaorio mandado de paso)
             //(min) Agarrar el mas pequeño, de esta forma se asegura que caida en ell punto 72 (ejm)
-        c.x = Math.min(meta - LADO, c.x +c.paso());
-
+        c.x = (int) Math.min((long) meta - LADO, c.x + c.paso());
         if(c.x + LADO >= meta){
             ganador = c.nombre;
         }
@@ -94,7 +101,12 @@ public class Pista {
                 corredores.add(clone);
 
                 //Nuevo hilo con la info del corredor de corredor clonado
-                new HiloCorredor(this, clone).start();
+                for (Corredor corredo : corredores) {
+                    HiloCorredor hilo = new HiloCorredor(this, corredo);
+                    hilo.start();
+                    procesos.add(hilo);
+                }   
+
 
                 // si no retornamos saldra error en la linea 94 ya que modificamos el tamaño de la lista
                 return;
@@ -103,6 +115,36 @@ public class Pista {
             }
         }
     }
-    
+
+    private boolean alternarColores;
+
+    public synchronized void reiniciar() {
+        ganador = null;
+        iniciada = false;
+        secuencia = 0;
+
+        for (HiloCorredor proceso : procesos) {
+            proceso.interrupt();
+        }
+        procesos.clear();
+        corredores.clear();
+
+        alternarColores = !alternarColores;
+
+        if (alternarColores) {
+            corredores.add(new Corredor("A", 0, Color.BLUE));
+            corredores.add(new Corredor("B", 0, Color.YELLOW));
+        } else {
+            corredores.add(new Corredor("A", 0, Color.RED));
+            corredores.add(new Corredor("B", 0, Color.GREEN));
+        }
+
+        iniciar();
+    } 
+    public synchronized void acelerar(String nombre) {
+        for (Corredor corredor : corredores) {
+            corredor.acelear(ganador == null && corredor.nombre.equals(nombre));
+        }
+    }    
 }
 

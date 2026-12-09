@@ -5,15 +5,21 @@ public class Corredor   {
     final String nombre;
     final Color color;
     int x;
+
+    private final Velocidad normal = new VelocidadNormal();
+
+    private Velocidad velocidad = normal;
     public Corredor(String nombre, int x, Color color) {
         this.nombre = nombre;
         this.color = color;
         this.x = x;
     }
 
-    public int paso(){
+    public long paso(){
         //da un calculo hecho en cada hilo (current)
-        return ThreadLocalRandom.current().nextInt(3,12); //numero aleatorio entre 3 y 12
+        //return ThreadLocalRandom.current().nextInt(3,12); //numero aleatorio entre 3 y 12
+        return velocidad.pausa();
+    
     }
     public int pausa(){
         return ThreadLocalRandom.current().nextInt(60,160);
@@ -27,5 +33,9 @@ public class Corredor   {
 
     public Corredor copiar(String name){
         return new Corredor(name, this.x, this.color);
+    }
+    
+    public void acelear(boolean activo){
+        velocidad = activo ? new VelocidadRapida(normal) : normal;
     }
 }
