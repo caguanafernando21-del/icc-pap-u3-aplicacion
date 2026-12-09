@@ -18,11 +18,13 @@ public class Corredor   {
     public int paso(){
         //da un calculo hecho en cada hilo (current)
         return ThreadLocalRandom.current().nextInt(3,12); //numero aleatorio entre 3 y 12
-        //return velocidad.pausa();
+        //return velocidad.paso();
     
     }
-    public int pausa(){
-        return ThreadLocalRandom.current().nextInt(60,160);
+    public long pausa(){
+        //return ThreadLocalRandom.current().nextInt(60,160);
+        return velocidad.pausa();
+    
     }
 
     /*
