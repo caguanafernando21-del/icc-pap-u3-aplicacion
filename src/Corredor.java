@@ -15,10 +15,10 @@ public class Corredor   {
         this.x = x;
     }
 
-    public long paso(){
+    public int paso(){
         //da un calculo hecho en cada hilo (current)
-        //return ThreadLocalRandom.current().nextInt(3,12); //numero aleatorio entre 3 y 12
-        return velocidad.pausa();
+        return ThreadLocalRandom.current().nextInt(3,12); //numero aleatorio entre 3 y 12
+        //return velocidad.pausa();
     
     }
     public int pausa(){

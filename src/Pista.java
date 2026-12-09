@@ -1,9 +1,7 @@
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Pista
@@ -63,8 +61,9 @@ public class Pista {
         //lado = ancho del cuadrado
                                     //x    y(numero aletaorio mandado de paso)
             //(min) Agarrar el mas pequeño, de esta forma se asegura que caida en ell punto 72 (ejm)
-        c.x = (int) Math.min((long) meta - LADO, c.x + c.paso());
-        if(c.x + LADO >= meta){
+        c.x = Math.min(meta- LADO, c.x+c.paso());
+
+            if(c.x + LADO >= meta){
             ganador = c.nombre;
         }
         return ganador == null;

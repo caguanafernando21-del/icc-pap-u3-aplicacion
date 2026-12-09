@@ -7,7 +7,6 @@ import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
-import java.sql.Time;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
