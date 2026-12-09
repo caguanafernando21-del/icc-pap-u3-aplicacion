@@ -1,0 +1,24 @@
+import java.awt.Color;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class Corredor   {
+    final String nombre;
+    final Color color;
+    int x;
+    public Corredor(String nombre, int x, Color color) {
+        this.nombre = nombre;
+        this.color = color;
+        this.x = x;
+    }
+
+    public int paso(){
+        //da un calculo hecho en cada hilo (current)
+        return ThreadLocalRandom.current().nextInt(3,12); //numero aleatorio entre 3 y 12
+    }
+    public int pausa(){
+        return ThreadLocalRandom.current().nextInt(60,160);
+    }
+
+
+    
+}
