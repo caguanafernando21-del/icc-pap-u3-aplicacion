@@ -2,9 +2,11 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -26,11 +28,15 @@ public class Ventana extends JFrame {
     private final JPanel lienzo;
 
     private Point mouse;
+    private String corredorAcelerado;
     private final JLabel estado;
     private static final int IZQ = 65;
     private static final int ALTO = 55;
+    private static final int ANCHO_BUS = Pista.LADO + 14;
 
     private final Map<Color, Image> spritesPorColor = new HashMap<>();
+    private Image iconoTrofeo;
+    private Image iconoTurbo;
 
     public Ventana(Pista pista) {
         super("Carrera de Hilos");
@@ -49,7 +55,7 @@ public class Ventana extends JFrame {
 
         lienzo.setBackground(Color.white);
         lienzo.setPreferredSize(
-            new Dimension(IZQ + pista.meta() + 65, 300));
+            new Dimension(IZQ + pista.meta() + 75, 300));
 
         lienzo.addMouseMotionListener(new MouseMotionAdapter() {
             @Override
@@ -61,6 +67,7 @@ public class Ventana extends JFrame {
             @Override
             public void mouseExited(MouseEvent e) {
                 mouse = null;
+                corredorAcelerado = null;
                 pista.acelerar(null);
             }
         });
@@ -86,12 +93,13 @@ public class Ventana extends JFrame {
 
             if (lienzo.getPreferredSize().height != altura) {
                 lienzo.setPreferredSize(
-                    new Dimension(IZQ + pista.meta() + 65, altura));
+                    new Dimension(IZQ + pista.meta() + 75, altura));
                 lienzo.revalidate();
             }
 
             lienzo.repaint();
             if (vista.ganador() != null) {
+                corredorAcelerado = null;
                 estado.setText("Ganador " + vista.ganador());
                 refresco.stop();
             }
@@ -101,6 +109,7 @@ public class Ventana extends JFrame {
         JButton btnReiniciar = new JButton("Reiniciar");
         btnReiniciar.addActionListener(e -> {
             pista.reiniciar();
+            corredorAcelerado = null;
             estado.setText("En carrera..");
             refresco.restart();
             lienzo.repaint();
@@ -117,6 +126,8 @@ public class Ventana extends JFrame {
         spritesPorColor.put(Color.YELLOW, cargarImagen("amarillo.png"));
         spritesPorColor.put(Color.RED, cargarImagen("rojo.png"));
         spritesPorColor.put(Color.GREEN, cargarImagen("verde.png"));
+        iconoTrofeo = cargarImagen("trofeo.png");
+        iconoTurbo = cargarImagen("turbo.png");
     }
 
     private Image cargarImagen(String nombreArchivo) {
@@ -138,6 +149,47 @@ public class Ventana extends JFrame {
         return null;
     }
 
+    private void dibujarCorredorManejando(Graphics g, int x, int y, int ancho, int alto, Color colorBus) {
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        int radioRueda = 7;
+        int cuerpoAlto = alto - radioRueda / 2;
+
+        // Carrocería del bus/vehículo
+        g2.setColor(colorBus);
+        g2.fillRoundRect(x, y, ancho, cuerpoAlto, 8, 8);
+        g2.setColor(Color.DARK_GRAY);
+        g2.drawRoundRect(x, y, ancho, cuerpoAlto, 8, 8);
+
+        // Ventana donde va la imagen como si estuviera manejando
+        int margenX = 5;
+        int margenY = 3;
+        int ventW = ancho - margenX * 2;
+        int ventH = Math.max(12, cuerpoAlto - margenY * 2 - 4);
+
+        g2.setColor(new Color(235, 245, 255));
+        g2.fillRoundRect(x + margenX, y + margenY, ventW, ventH, 5, 5);
+
+        Image sprite = spritesPorColor.get(colorBus);
+        if (sprite != null && sprite.getWidth(null) > 0) {
+            g2.drawImage(sprite, x + margenX + 1, y + margenY + 1, ventW - 2, ventH - 2, this);
+        }
+
+        g2.setColor(Color.DARK_GRAY);
+        g2.drawRoundRect(x + margenX, y + margenY, ventW, ventH, 5, 5);
+
+        // Pequeño volante frontal a la derecha
+        g2.setColor(Color.BLACK);
+        g2.drawLine(x + ancho - 8, y + cuerpoAlto - 6, x + ancho - 5, y + cuerpoAlto - 2);
+
+        // Ruedas en la parte inferior
+        int ruedaY = y + cuerpoAlto - radioRueda / 2;
+        g2.setColor(new Color(30, 30, 30));
+        g2.fillOval(x + 6, ruedaY, radioRueda, radioRueda);
+        g2.fillOval(x + ancho - radioRueda - 6, ruedaY, radioRueda, radioRueda);
+    }
+
     protected void dibujar(Graphics g, Pista.Vista vista) {
         int metaX = IZQ + pista.meta();
 
@@ -148,18 +200,33 @@ public class Ventana extends JFrame {
 
         int y = 35;
         for (Pista.Estado c : vista.corredores()) {
+            boolean acelerando = c.nombre().equals(corredorAcelerado) && vista.ganador() == null;
+
             g.setColor(Color.DARK_GRAY);
             g.drawString(c.nombre(), 8, y + 19);
 
             g.setColor(Color.blue);
             g.drawLine(IZQ, y + 35, metaX, y + 35);
 
-            Image sprite = spritesPorColor.get(c.color());
-            if (sprite != null && sprite.getWidth(null) > 0) {
-                g.drawImage(sprite, IZQ + c.x(), y, Pista.LADO, Pista.LADO, this);
-            } else {
-                g.setColor(c.color());
-                g.fillRect(IZQ + c.x(), y, Pista.LADO, Pista.LADO);
+            int cx = IZQ + c.x();
+            dibujarCorredorManejando(g, cx, y, ANCHO_BUS, Pista.LADO, c.color());
+
+            if (acelerando) {
+                if (iconoTurbo != null && iconoTurbo.getWidth(null) > 0) {
+                    g.drawImage(iconoTurbo, cx - 22, y + 4, 18, 18, this);
+                } else {
+                    g.setColor(new Color(220, 110, 0));
+                    g.drawRect(cx - 2, y - 2, ANCHO_BUS + 4, Pista.LADO + 4);
+                }
+            }
+
+            if (c.nombre().equals(vista.ganador())) {
+                if (iconoTrofeo != null && iconoTrofeo.getWidth(null) > 0) {
+                    g.drawImage(iconoTrofeo, metaX + 10, y + 2, 24, 24, this);
+                } else {
+                    g.setColor(new Color(180, 130, 0));
+                    g.drawString("★", metaX + 10, y + 18);
+                }
             }
 
             y += ALTO;
@@ -173,7 +240,7 @@ public class Ventana extends JFrame {
             Rectangle cuadrado = new Rectangle(
                 IZQ + c.x(),
                 y,
-                Pista.LADO,
+                ANCHO_BUS,
                 Pista.LADO
             );
             if (mouse != null && cuadrado.contains(mouse)) {
@@ -181,6 +248,7 @@ public class Ventana extends JFrame {
             }
             y += ALTO;
         }
+        corredorAcelerado = seleccionado;
         pista.acelerar(seleccionado);
     }
 }
